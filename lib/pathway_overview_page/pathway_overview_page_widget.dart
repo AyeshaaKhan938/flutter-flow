@@ -87,8 +87,10 @@ class _PathwayOverviewPageWidgetState extends State<PathwayOverviewPageWidget> {
             ?.pathwayTitle;
         safeSetState(() {});
         _model.completedLessonsCsv = PathwayProgressResponseStruct.maybeFromMap(
-                (_model.progressResult?.jsonBody ?? ''))
-            ?.completedLessonsCsv;
+          (_model.progressResult?.jsonBody ?? ''),
+        )?.completedLessonsCsv;
+        _model.completedLessonsCsv =
+            _completedLessonsIncludingPending(_model.completedLessonsCsv);
         safeSetState(() {});
         _model.loadedLessons = await queryLessonsRecordOnce(
           queryBuilder: (lessonsRecord) => lessonsRecord.where(
@@ -100,17 +102,12 @@ class _PathwayOverviewPageWidgetState extends State<PathwayOverviewPageWidget> {
         );
         _model.lessonsList =
             _model.loadedLessons!.toList().cast<LessonsRecord>();
+        _reconcilePathwayLessonCounts();
         safeSetState(() {});
         await actions.persistPathwayProgressLocal(
-          PathwayProgressResponseStruct.maybeFromMap(
-                  (_model.progressResult?.jsonBody ?? ''))
-              ?.completedLessonsCsv,
-          PathwayProgressResponseStruct.maybeFromMap(
-                  (_model.progressResult?.jsonBody ?? ''))
-              ?.completedCount,
-          PathwayProgressResponseStruct.maybeFromMap(
-                  (_model.progressResult?.jsonBody ?? ''))
-              ?.totalLessons,
+          _model.completedLessonsCsv,
+          _model.completedCount,
+          _model.totalLessons,
           PathwayProgressResponseStruct.maybeFromMap(
                   (_model.progressResult?.jsonBody ?? ''))
               ?.pathwayTitle,
@@ -125,7 +122,8 @@ class _PathwayOverviewPageWidgetState extends State<PathwayOverviewPageWidget> {
         safeSetState(() {});
         _model.pathwayTitle = FFAppState().localPathwayTitle;
         safeSetState(() {});
-        _model.completedLessonsCsv = FFAppState().localProgressCsv;
+        _model.completedLessonsCsv =
+            _completedLessonsIncludingPending(FFAppState().localProgressCsv);
         safeSetState(() {});
         _model.loadedLessonsOffline = await queryLessonsRecordOnce(
           queryBuilder: (lessonsRecord) => lessonsRecord.where(
@@ -137,6 +135,7 @@ class _PathwayOverviewPageWidgetState extends State<PathwayOverviewPageWidget> {
         );
         _model.lessonsList =
             _model.loadedLessonsOffline!.toList().cast<LessonsRecord>();
+        _reconcilePathwayLessonCounts();
         safeSetState(() {});
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -201,6 +200,39 @@ class _PathwayOverviewPageWidgetState extends State<PathwayOverviewPageWidget> {
       (functions.isLessonComplete(
               _model.completedLessonsCsv, _kComeAndSeeQuizLessons[quizId]!) ??
           false);
+
+  void _reconcilePathwayLessonCounts() {
+    final counts = lessonProgressCounts(
+      _model.lessonsList
+          .where((lesson) =>
+              lesson.pathwayId == widget.pathwayId &&
+              lesson.status == 'published')
+          .map((lesson) => lesson.stableId),
+      _model.completedLessonsCsv,
+    );
+    _model.completedCount = counts.completed;
+    _model.totalLessons = counts.total;
+  }
+
+  String _completedLessonsIncludingPending(String? savedCsv) {
+    final pending = FFAppState().pendingOfflineWrites;
+    final queuedIds = <String>[];
+    final entries = pending is Map ? pending['progress'] : null;
+    if (entries is List) {
+      for (final entry in entries) {
+        if (entry is! Map ||
+            entry['userId'] != currentUserUid ||
+            entry['pathwayId'] != widget.pathwayId) {
+          continue;
+        }
+        final lessonIds = entry['completedLessons'];
+        if (lessonIds is List) {
+          queuedIds.addAll(lessonIds.whereType<String>());
+        }
+      }
+    }
+    return mergeCompletedLessonIds(savedCsv, queuedIds);
+  }
 
   bool get _isLocked =>
       (_status?.isCore ?? false) && !(_status?.unlocked ?? true);

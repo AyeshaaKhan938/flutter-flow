@@ -87,6 +87,46 @@ void main() {
     });
   });
 
+  group('pathway lesson progress counts', () {
+    test('counts only unique published lesson ids with saved completions', () {
+      final counts = lessonProgressCounts(
+        ['LESSON-1', 'LESSON-2', 'LESSON-2', ' '],
+        'LESSON-2, LESSON-OLD',
+      );
+
+      expect(counts.total, 2);
+      expect(counts.completed, 1);
+    });
+
+    test('missing progress reports zero completed, not zero available lessons',
+        () {
+      final counts = lessonProgressCounts(
+        ['LESSON-1', 'LESSON-2'],
+        null,
+      );
+
+      expect(counts.total, 2);
+      expect(counts.completed, 0);
+    });
+  });
+
+  group('pending lesson progress', () {
+    test('merges pending ids without dropping or duplicating saved ids', () {
+      expect(
+        mergeCompletedLessonIds('LESSON-1,LESSON-2', [
+          'LESSON-2',
+          'LESSON-3',
+          ' ',
+        ]),
+        'LESSON-1,LESSON-2,LESSON-3',
+      );
+    });
+
+    test('empty saved and pending progress stays empty', () {
+      expect(mergeCompletedLessonIds(null, const []), '');
+    });
+  });
+
   group('required order and locking', () {
     test('Come & See is always open; the next opens only after it', () {
       expect(coreUnlocks([false, false, false, false, false, false, false]),

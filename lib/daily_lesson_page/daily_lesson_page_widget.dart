@@ -815,6 +815,33 @@ class _DailyLessonPageWidgetState extends State<DailyLessonPageWidget> {
                             ),
                           }.withoutNulls,
                         );
+                      } else if ((_model.saveSmartResult ?? '')
+                          .startsWith('pending:')) {
+                        final statusCode = int.tryParse(
+                          _model.saveSmartResult!.substring(
+                            'pending:'.length,
+                          ),
+                        );
+                        final statusText =
+                            statusCode == null ? '' : ' (HTTP $statusCode)';
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Saved on this device, but the server has not confirmed it$statusText. It will retry on the next sync.',
+                            ),
+                            duration: Duration(milliseconds: 6000),
+                          ),
+                        );
+
+                        context.pushNamed(
+                          PathwayOverviewPageWidget.routeName,
+                          queryParameters: {
+                            'pathwayId': serializeParam(
+                              widget.pathwayId,
+                              ParamType.String,
+                            ),
+                          }.withoutNulls,
+                        );
                       } else if (_model.saveSmartResult == 'saved') {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(

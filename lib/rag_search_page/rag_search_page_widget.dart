@@ -1,13 +1,9 @@
-import '/auth/firebase_auth/auth_util.dart';
-import '/backend/api_requests/api_calls.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/flutter_flow_widgets.dart';
-import '/backend/schema/structs/index.dart';
 import '/custom_code/widgets/pathway_cover.dart';
 import '/index.dart';
 import 'package:cloud_functions/cloud_functions.dart';
-import 'package:easy_debounce/easy_debounce.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'rag_search_page_model.dart';
@@ -38,8 +34,21 @@ class _RagSearchPageWidgetState extends State<RagSearchPageWidget> {
   /// Asks the private Kingdom Heirs Research Library (askKingdomHeirs).
   /// Answers come only from approved sources and always cite them.
   Future<void> _ask() async {
-    final question = (_model.questionInput ?? '').trim();
-    if (question.isEmpty || _asking) {
+    final question = (_model.ragQuestionFieldTextController?.text ?? '').trim();
+    _model.questionInput = question;
+    if (_asking) {
+      return;
+    }
+    if (question.isEmpty) {
+      safeSetState(() {
+        _model.answerText = '';
+        _model.fallbackText = switch (_model.memberLanguage) {
+          'es' => 'Escribe una pregunta para buscar.',
+          'ur' => 'تلاش کے لیے اپنا سوال لکھیں۔',
+          'lg' => 'Wandiika ekibuuzo okusobola okunoonya.',
+          _ => 'Enter a question to search.',
+        };
+      });
       return;
     }
     safeSetState(() {
@@ -85,8 +94,15 @@ class _RagSearchPageWidgetState extends State<RagSearchPageWidget> {
               _ =>
                 "You're offline. Ask Kingdom Heirs needs an internet connection.",
             }
-          : 'Ask Kingdom Heirs could not answer right now. Please try again.';
-    } catch (_) {
+          : switch (e.code) {
+              'permission-denied' =>
+                'Your account cannot access Ask Kingdom Heirs. Please contact Kingdom Heirs support.',
+              'resource-exhausted' =>
+                'Ask Kingdom Heirs has reached its current usage limit. Please try again later.',
+              _ => 'Ask Kingdom Heirs could not answer right now. Please try again.',
+            };
+    } catch (error) {
+      debugPrint('Ask Kingdom Heirs failed unexpectedly: $error');
       _model.fallbackText =
           'Ask Kingdom Heirs could not answer right now. Please try again.';
     } finally {
@@ -331,15 +347,6 @@ class _RagSearchPageWidgetState extends State<RagSearchPageWidget> {
                   TextFormField(
                     controller: _model.ragQuestionFieldTextController,
                     focusNode: _model.ragQuestionFieldFocusNode,
-                    onChanged: (_) => EasyDebounce.debounce(
-                      '_model.ragQuestionFieldTextController',
-                      Duration(milliseconds: 2000),
-                      () async {
-                        _model.questionInput =
-                            _model.ragQuestionFieldTextController.text;
-                        safeSetState(() {});
-                      },
-                    ),
                     obscureText: false,
                     decoration: InputDecoration(
                       hintText: FFLocalizations.of(context).getText(
@@ -393,22 +400,7 @@ class _RagSearchPageWidgetState extends State<RagSearchPageWidget> {
                         .asValidator(context),
                   ),
                   FFButtonWidget(
-                    onPressed: () async {
-                      _model.ragLangProfile = await GetUserProfileV4Call.call(
-                        authToken: currentJwtToken,
-                      );
-
-                      if ((_model.ragLangProfile?.succeeded ?? true)) {
-                        _model.memberLanguage =
-                            UserProfileFullResponseStruct.maybeFromMap(
-                                    (_model.ragLangProfile?.jsonBody ?? ''))
-                                ?.preferredLanguage;
-                        safeSetState(() {});
-                        await _ask();
-                      }
-
-                      safeSetState(() {});
-                    },
+                    onPressed: _ask,
                     text: FFLocalizations.of(context).getText(
                       '8cqdqvpm' /* Search */,
                     ),

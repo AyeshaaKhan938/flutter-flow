@@ -102,6 +102,39 @@ bool isPathwayComplete({
       passed.length == quizIds.length;
 }
 
+({int completed, int total}) lessonProgressCounts(
+  Iterable<String> publishedLessonIds,
+  String? completedLessonsCsv,
+) {
+  final publishedIds = publishedLessonIds
+      .map((id) => id.trim())
+      .where((id) => id.isNotEmpty)
+      .toSet();
+  final completedIds = (completedLessonsCsv ?? '')
+      .split(',')
+      .map((id) => id.trim())
+      .where((id) => id.isNotEmpty)
+      .toSet();
+  return (
+    completed: publishedIds.intersection(completedIds).length,
+    total: publishedIds.length,
+  );
+}
+
+String mergeCompletedLessonIds(
+  String? savedLessonsCsv,
+  Iterable<String> pendingLessonIds,
+) {
+  final ids = <String>{
+    ...(savedLessonsCsv ?? '')
+        .split(',')
+        .map((id) => id.trim())
+        .where((id) => id.isNotEmpty),
+    ...pendingLessonIds.map((id) => id.trim()).where((id) => id.isNotEmpty),
+  };
+  return ids.join(',');
+}
+
 /// Which core pathways are open, in the required order: the first is
 /// always open, and each later one opens only when every one before it is
 /// complete.

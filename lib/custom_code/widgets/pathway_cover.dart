@@ -22,7 +22,7 @@ const kBundledPathwayCovers = {
 const _kCoverBackground = [Color(0xFF0E1630), Color(0xFF1E2A5A)];
 
 /// A pathway's front cover, shown whole (never cropped) on a Kingdom Heirs
-/// background, or a "Draft cover" placeholder until approved art exists.
+/// background, or a branded text preview until approved art exists.
 /// Used on the pathway card, the overview page and the locked preview so
 /// the same cover appears everywhere.
 class PathwayCover extends StatelessWidget {
@@ -41,7 +41,7 @@ class PathwayCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final placeholder = _Placeholder(height: height);
+    final placeholder = _Placeholder(pathwayId: pathwayId, height: height);
     Widget image;
     if (coverUrl.trim().isNotEmpty) {
       image = CachedNetworkImage(
@@ -101,36 +101,74 @@ class PathwayCover extends StatelessWidget {
 }
 
 class _Placeholder extends StatelessWidget {
-  const _Placeholder({required this.height});
+  const _Placeholder({required this.pathwayId, required this.height});
 
+  final String pathwayId;
   final double height;
 
   @override
   Widget build(BuildContext context) {
     const gold = Color(0xFFD9B45A);
+    final isJourneyCover =
+        pathwayId == 'journey-into-discipleship-evangelism';
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.auto_stories_outlined,
               color: gold, size: (height * 0.3).clamp(24.0, 56.0)),
-          const SizedBox(height: 6.0),
+          SizedBox(height: height < 120.0 ? 3.0 : 6.0),
           Text(
             'KINGDOM HEIRS',
             style: GoogleFonts.cinzel(
               color: gold,
-              fontSize: 13.0,
+              fontSize: height < 120.0 ? 8.0 : 13.0,
               fontWeight: FontWeight.w700,
-              letterSpacing: 1.5,
+              letterSpacing: height < 120.0 ? 0.8 : 1.5,
             ),
           ),
           Text(
-            'Draft cover',
+            isJourneyCover ? '90-DAY JOURNEY' : 'Draft cover',
             style: GoogleFonts.inter(
-              color: Colors.white.withValues(alpha: 0.7),
-              fontSize: 11.0,
+              color: Colors.white,
+              fontSize: height < 120.0 ? 8.0 : 12.0,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
             ),
           ),
+          if (isJourneyCover) ...[
+            Text(
+              'INTO DISCIPLESHIP',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.cinzel(
+                color: Colors.white,
+                fontSize: height < 120.0 ? 7.0 : 12.0,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
+              ),
+            ),
+            if (height >= 120.0)
+              Text(
+                '& EVANGELISM',
+                style: GoogleFonts.cinzel(
+                  color: gold,
+                  fontSize: 11.0,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            if (height >= 120.0)
+              Padding(
+                padding: const EdgeInsets.only(top: 5.0),
+                child: Text(
+                  'Temporary cover preview',
+                  style: GoogleFonts.inter(
+                    color: Colors.white.withValues(alpha: 0.7),
+                    fontSize: 9.0,
+                  ),
+                ),
+              ),
+          ],
         ],
       ),
     );

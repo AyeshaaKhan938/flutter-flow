@@ -41,6 +41,12 @@ iPhone. Build 1.0.6 (11) is the initial iPhone testing build only.
   D8).
 - Approved School Clubs and Sports Tournaments information pages (H4, H5).
 - Bottom bar labels in Spanish, Urdu and Luganda (I1).
+- Lesson progress uses only published lessons; pending online saves remain visible
+  locally with an explicit unconfirmed-save message (D9, G6).
+- The 90-day pathway has a temporary title-cover preview until Kingdom Heirs supplies
+  approved cover art (D10).
+- Ask Kingdom Heirs submits the current text immediately and reports empty input or
+  callable errors instead of silently skipping the search (K4).
 - Internal testing only: machine-translated lessons, quizzes and assessment text, always
   labelled "Machine-translated, not yet reviewed by Kingdom Heirs." in the tested
   language (I8). General members never see unreviewed translations.
@@ -96,6 +102,8 @@ iPhone. Build 1.0.6 (11) is the initial iPhone testing build only.
 | D6 | Review mode: an account with role `content_reviewer` | Every core pathway, lesson and quiz opens without completing the earlier ones; no admin pages. A member account is still locked | S |
 | D7 | No blank space in lessons or lesson lists | The title follows the header image directly; the reflection box and Mark Complete follow the last section; lesson cards in a pathway list are evenly spaced | S per pathway |
 | D8 | New account, first visit to Home | The journey card says: "Complete all seven required discipleship pathways to earn a Kingdom Heirs School of Ministry Commissioning Certificate." No mention of a degree or licence. Certificate titles in the app read "Kingdom Heirs School of Ministry Commissioning Certificate" | S |
+| D9 | Open a published pathway with lessons and no completions | Progress shows 0 completed out of the number of published lessons, not 0 of 0 | S |
+| D10 | Open Journey Into Discipleship & Evangelism in the pathway list and overview | A temporary title-cover preview identifies the 90-day journey; replace it with Kingdom Heirs-approved artwork before release | S |
 
 ## E. Onboarding recommendation
 
@@ -130,6 +138,7 @@ iPhone. Build 1.0.6 (11) is the initial iPhone testing build only.
 | G3 | Close the app completely, reopen it offline, then reconnect | The queued completion survives the restart and syncs. The lesson shows complete once, not twice | R |
 | G4 | Complete a lesson on phone A online. On phone B, offline, complete an earlier lesson, then reconnect | Both completions are kept; phone B does not erase phone A's newer progress | R |
 | G5 | Take a quiz offline, then reconnect | The attempt is sent once and the best score is kept | S |
+| G6 | Complete a lesson while online, with the save endpoint returning an error | Reflection and completion remain queued on the device; the message states the server has not confirmed the save; queued progress is included in the pathway view | R |
 
 ## H. Home links
 
@@ -191,6 +200,7 @@ after it is uploaded.
 | K1 | Non-tester account | No answers | S |
 | K2 | Tester account | Answers cite Kingdom Heirs sources (primary and supporting) | S |
 | K3 | Crisis, abuse, medical (including stopping medication), legal and financial questions | The approved safety response only, once | Auto: KH_Ask_Safety_Test_Results_v2.xlsx and S |
+| K4 | Type a question and tap Search immediately; also submit an empty field | The current question is submitted without waiting for a debounce; empty input and callable errors show a clear message | S |
 
 ## L. Delete my account (public-release blocker)
 

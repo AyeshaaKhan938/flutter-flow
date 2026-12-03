@@ -105,7 +105,8 @@ Future<String> saveLessonProgressSmart(String? authToken, String? pathwayId,
   }
 
   if (response.statusCode < 200 || response.statusCode >= 300) {
-    return 'error';
+    queueOffline();
+    return 'pending:${response.statusCode}';
   }
 
   // Flush anything queued offline by this member (filtered per user).
