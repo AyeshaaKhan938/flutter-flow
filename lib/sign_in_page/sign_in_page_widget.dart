@@ -272,8 +272,13 @@ class _SignInPageWidgetState extends State<SignInPageWidget> {
                       filled: true,
                       suffixIcon: InkWell(
                         onTap: () async {
-                          safeSetState(() => _model.passwordFieldVisibility =
-                              !_model.passwordFieldVisibility);
+                          await ffTogglePasswordVisibility(
+                            _model.passwordFieldFocusNode,
+                            _model.passwordFieldTextController,
+                            () => safeSetState(() =>
+                                _model.passwordFieldVisibility =
+                                    !_model.passwordFieldVisibility),
+                          );
                         },
                         focusNode:
                             _model.passwordFieldPasswordVisibilityFocusNode
