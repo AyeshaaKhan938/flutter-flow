@@ -198,16 +198,17 @@ class FFAppState extends ChangeNotifier {
   set signupCity(String value) {
     _signupCity = value;
   }
+
+  /// Value entered on the Sign Up location picker (not persisted).
+  String _signupState = '';
+  String get signupState => _signupState;
+  set signupState(String value) {
+    _signupState = value;
+  }
 }
 
 void _safeInit(Function() initializeField) {
   try {
     initializeField();
-  } catch (_) {}
-}
-
-Future _safeInitAsync(Function() initializeField) async {
-  try {
-    await initializeField();
   } catch (_) {}
 }

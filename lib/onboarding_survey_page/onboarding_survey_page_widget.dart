@@ -40,9 +40,41 @@ class _OnboardingSurveyPageWidgetState
       stored: FFLocalizations.getStoredLocale()?.languageCode,
       device: WidgetsBinding.instance.platformDispatcher.locale.languageCode,
     );
+    _checkLocation();
   }
 
   bool _continuing = false;
+  bool _checkingLocation = true;
+  bool _requiresLocation = true;
+
+  Future<void> _checkLocation() async {
+    final userRef = currentUserReference;
+    if (userRef == null) {
+      if (mounted) {
+        safeSetState(() {
+          _checkingLocation = false;
+          _requiresLocation = true;
+        });
+      }
+      return;
+    }
+    try {
+      final snapshot = await userRef.get();
+      final data = snapshot.data() as Map<String, dynamic>?;
+      if (!mounted) return;
+      safeSetState(() {
+        _requiresLocation = !hasRequiredMemberLocation(data);
+        _checkingLocation = false;
+      });
+    } catch (error) {
+      debugPrint('Checking member location failed: $error');
+      if (!mounted) return;
+      safeSetState(() {
+        _requiresLocation = true;
+        _checkingLocation = false;
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -154,12 +186,62 @@ class _OnboardingSurveyPageWidgetState
                       safeSetState(() {});
                     },
                   ),
+                  if (_checkingLocation)
+                    const Center(child: CircularProgressIndicator())
+                  else if (_requiresLocation) ...[
+                    Text(
+                      'Please complete your location to continue.',
+                      style: FlutterFlowTheme.of(context).bodyMedium,
+                    ),
+                    const custom_widgets.CountryCityPicker(),
+                  ],
                   FFButtonWidget(
                     key: const ValueKey('onboardingContinue'),
-                    onPressed: _continuing
+                    onPressed: _continuing || _checkingLocation
                         ? null
                         : () async {
                             safeSetState(() => _continuing = true);
+                            if (_checkingLocation) {
+                              safeSetState(() => _continuing = false);
+                              return;
+                            }
+                            if (_requiresLocation) {
+                              final country = FFAppState().signupCountry.trim();
+                              final city = FFAppState().signupCity.trim();
+                              final state = FFAppState().signupState.trim();
+                              if (country.isEmpty ||
+                                  city.isEmpty ||
+                                  state.isEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Please enter your city, state/province, and country.',
+                                    ),
+                                  ),
+                                );
+                                safeSetState(() => _continuing = false);
+                                return;
+                              }
+                              final locationSaved =
+                                  await actions.saveMemberLocation(
+                                country,
+                                city,
+                                state,
+                              );
+                              if (!locationSaved) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Could not save your location. Check your connection and try again.',
+                                      ),
+                                    ),
+                                  );
+                                  safeSetState(() => _continuing = false);
+                                }
+                                return;
+                              }
+                            }
                             final code = _model.preferredLanguage ?? 'en';
                             // Saves the language even if the pre-selected
                             // one was kept, and the phone's time zone.

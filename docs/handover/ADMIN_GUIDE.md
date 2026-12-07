@@ -9,6 +9,10 @@ Two places are used:
 - **Firebase console** (console.firebase.google.com, project
   `kingdom-heirs-discipleshipapp`) for a few settings that have no admin page yet.
 
+New signups must provide a country, city and state/province. Returning members missing
+one of these fields are asked to complete their location before entering Home. The values
+are stored on `users/{uid}` as `country`, `city` and `state`.
+
 ## 1. Becoming an admin
 
 1. Create a normal account in the app (email and password).
@@ -66,7 +70,9 @@ Sections, top to bottom:
   explanations and point map, then **Save & activate rules**. Changes apply to new
   assessments at once. Copy the old text somewhere safe before editing.
 - **Admin report.** **Refresh report** shows counts of pathways, lessons, quizzes and
-  members, and the last import.
+  members, and the last import. It does not currently list individual members or their
+  per-pathway completion counts; that requested member-progress view is not implemented
+  in the in-app admin report.
 - **Create content.** Create a draft pathway (English title + Stable ID such as
   `come-and-see`) or a draft lesson (title, Stable ID such as `LESSON-COME-001`, parent
   pathway's Stable ID, Scripture reference). For full multilingual content, use Import.

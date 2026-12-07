@@ -462,7 +462,7 @@ class _ProfileTimezonePageWidgetState extends State<ProfileTimezonePageWidget> {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text(
-                                'Time zone not recognised. Use a name such as Africa/Kampala.'),
+                                'Time zone not recognised. Use an IANA name such as Asia/Karachi.'),
                           ),
                         );
                         return;
@@ -483,7 +483,7 @@ class _ProfileTimezonePageWidgetState extends State<ProfileTimezonePageWidget> {
                         SnackBar(
                           content: Text(ok
                               ? 'Saved.'
-                              : 'Could not save your details. Check the phone number format and try again.'),
+                              : 'Could not save your profile. Please try again.'),
                           duration: const Duration(milliseconds: 4000),
                         ),
                       );

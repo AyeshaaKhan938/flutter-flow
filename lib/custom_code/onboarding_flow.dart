@@ -75,6 +75,15 @@ String validTimezone(String? raw) {
   return RegExp(r'^[A-Za-z]+(?:/[A-Za-z0-9_+\-]+)+$').hasMatch(tz) ? tz : '';
 }
 
+/// Whether a member profile has the required geographic signup fields.
+bool hasRequiredMemberLocation(Map<String, dynamic>? profile) {
+  if (profile == null) return false;
+  final city = '${profile['city'] ?? profile['regionCity'] ?? ''}'.trim();
+  final state = '${profile['state'] ?? profile['regionState'] ?? ''}'.trim();
+  final country = '${profile['country'] ?? ''}'.trim();
+  return city.isNotEmpty && state.isNotEmpty && country.isNotEmpty;
+}
+
 /// Saves only the given profile fields (the server leaves other fields as
 /// they are). Returns true on success.
 Future<bool> saveProfileFields(Map<String, String> fields) async {
@@ -89,8 +98,11 @@ Future<bool> saveProfileFields(Map<String, String> fields) async {
           body: jsonEncode({'authToken': token, ...fields}),
         )
         .timeout(const Duration(seconds: 20));
-    return res.statusCode >= 200 && res.statusCode < 300;
-  } catch (_) {
+    if (res.statusCode >= 200 && res.statusCode < 300) return true;
+    debugPrint('Saving profile fields failed (HTTP ${res.statusCode}).');
+    return false;
+  } catch (error) {
+    debugPrint('Saving profile fields failed: $error');
     return false;
   }
 }

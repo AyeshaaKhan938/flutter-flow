@@ -429,11 +429,13 @@ class _SignUpPageWidgetState extends State<SignUpPageWidget> {
                   ),
                   FFButtonWidget(
                     onPressed: () async {
-                      if (FFAppState().signupCountry == '') {
+                      if (FFAppState().signupCountry.trim().isEmpty ||
+                          FFAppState().signupCity.trim().isEmpty ||
+                          FFAppState().signupState.trim().isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              'Please choose your country.',
+                              'Please enter your city, state/province, and country.',
                               style: TextStyle(),
                             ),
                             duration: Duration(milliseconds: 4000),
@@ -464,6 +466,7 @@ class _SignUpPageWidgetState extends State<SignUpPageWidget> {
                           _model.phoneFieldTextController.text,
                           FFAppState().signupCountry,
                           FFAppState().signupCity,
+                          FFAppState().signupState,
                         );
                         if (Navigator.of(context).canPop()) {
                           context.pop();

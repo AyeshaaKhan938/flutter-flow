@@ -423,6 +423,7 @@ Future<int> queryCollectionCount(
 
   return query.count().get().catchError((err) {
     print('Error querying $collection: $err');
+    return query.count().get();
   }).then((value) => value.count!);
 }
 
