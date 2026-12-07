@@ -25,7 +25,8 @@ export '/custom_code/actions/request_notification_permission.dart'
     show requestNotificationPermission;
 export '/custom_code/actions/apply_locale_directionality.dart'
     show applyLocaleDirectionality;
-export '/custom_code/actions/save_signup_profile.dart' show saveSignupProfile;
+export '/custom_code/actions/save_signup_profile.dart'
+    show saveSignupProfile, saveMemberLocation;
 export '/custom_code/actions/sync_device_language.dart' show syncDeviceLanguage;
 export '/custom_code/actions/run_curriculum_import.dart'
     show runCurriculumImport;

@@ -39,67 +39,86 @@ class _PathwayListPageWidgetState extends State<PathwayListPageWidget> {
     super.initState();
     _model = createModel(context, () => PathwayListPageModel());
 
-    // On page load action.
-    SchedulerBinding.instance.addPostFrameCallback((_) async {
-      _model.isLoading = true;
-      safeSetState(() {});
-      _model.pathwayLangProfile = await GetUserProfileV4Call.call(
-        authToken: currentJwtToken,
-      );
-
-      if ((_model.pathwayLangProfile?.succeeded ?? true)) {
-        _model.memberLanguage = UserProfileFullResponseStruct.maybeFromMap(
-                (_model.pathwayLangProfile?.jsonBody ?? ''))
-            ?.preferredLanguage;
-        // CMS-added languages: the device choice wins (backend reports English).
-        _model.memberLanguage =
-            LanguageRegistry.resolveMemberLanguage(_model.memberLanguage);
-      } else {
-        // Offline with no saved profile: don't leave the list loading forever.
-        _model.memberLanguage = await actions.deviceContentLanguage();
-      }
-      safeSetState(() {});
-      try {
-        _model.loadedPathways = await queryPathwaysRecordOnce(
-          queryBuilder: (pathwaysRecord) => pathwaysRecord.where(
-            'status',
-            isEqualTo: 'published',
-          ),
-          limit: 100,
-        );
-        _model.pathwaysList = await _pathwaysWithLessons(
-            _model.loadedPathways!.toList().cast<PathwaysRecord>());
-      } catch (_) {
-        _model.pathwaysList = [];
-      }
-      // Draft pathways Kingdom Heirs approved for a preview card only.
-      try {
-        final visible = _model.pathwaysList.map((p) => p.stableId).toSet();
-        _previews = (await queryPathwaysRecordOnce(
-          queryBuilder: (q) => q.where('previewApproved', isEqualTo: true),
-          limit: 100,
-        ))
-            .where((p) => !visible.contains(p.stableId))
-            .toList();
-      } catch (_) {
-        _previews = [];
-      }
-      // Core journey locks / completion (lessons + quizzes at 80%+).
-      _progression = await PathwayProgressionService.instance.refresh();
-      PathwayProgressionService.instance.issueEarnedCertificates(_progression!);
-      _model.isLoading = false;
-      safeSetState(() {});
-    });
+    SchedulerBinding.instance.addPostFrameCallback((_) => _loadPathways());
   }
 
   /// Locks and completion for the core journey; null while loading.
   PathwayProgression? _progression;
+  String? _loadError;
 
   /// Unreleased pathways shown only as "Coming soon" preview cards.
   List<PathwaysRecord> _previews = [];
 
   String _t(String english, [Map<String, String> args = const {}]) =>
       progressionText(english, _model.memberLanguage, args);
+
+  Future<void> _loadPathways() async {
+    if (!mounted) return;
+    _model.isLoading = true;
+    _loadError = null;
+    safeSetState(() {});
+
+    try {
+      try {
+        _model.pathwayLangProfile = await GetUserProfileV4Call.call(
+          authToken: currentJwtToken,
+        ).timeout(const Duration(seconds: 15));
+
+        if (_model.pathwayLangProfile?.succeeded == true) {
+          _model.memberLanguage = UserProfileFullResponseStruct.maybeFromMap(
+                  (_model.pathwayLangProfile?.jsonBody ?? ''))
+              ?.preferredLanguage;
+          // CMS-added languages: the device choice wins (backend reports English).
+          _model.memberLanguage =
+              LanguageRegistry.resolveMemberLanguage(_model.memberLanguage);
+        } else {
+          _model.memberLanguage = await actions.deviceContentLanguage();
+        }
+      } catch (error) {
+        debugPrint('Loading pathway language failed: $error');
+        _model.memberLanguage = await actions.deviceContentLanguage();
+      }
+
+      safeSetState(() {});
+      _model.loadedPathways = await queryPathwaysRecordOnce(
+        queryBuilder: (pathwaysRecord) => pathwaysRecord.where(
+          'status',
+          isEqualTo: 'published',
+        ),
+        limit: 100,
+      ).timeout(const Duration(seconds: 20));
+      _model.pathwaysList = await _pathwaysWithLessons(
+        (_model.loadedPathways ?? []).cast<PathwaysRecord>(),
+      ).timeout(const Duration(seconds: 20));
+
+      try {
+        final visible = _model.pathwaysList.map((p) => p.stableId).toSet();
+        _previews = (await queryPathwaysRecordOnce(
+          queryBuilder: (q) => q.where('previewApproved', isEqualTo: true),
+          limit: 100,
+        ).timeout(const Duration(seconds: 15)))
+            .where((p) => !visible.contains(p.stableId))
+            .toList();
+      } catch (error) {
+        debugPrint('Loading pathway previews failed: $error');
+        _previews = [];
+      }
+
+      _progression = await PathwayProgressionService.instance
+          .refresh()
+          .timeout(const Duration(seconds: 30));
+      await PathwayProgressionService.instance
+          .issueEarnedCertificates(_progression!);
+    } catch (error) {
+      debugPrint('Loading pathways failed: $error');
+      _loadError =
+          'Could not load pathways. Check your connection and try again.';
+    } finally {
+      if (!mounted) return;
+      _model.isLoading = false;
+      safeSetState(() {});
+    }
+  }
 
   @override
   void dispose() {
@@ -770,6 +789,22 @@ class _PathwayListPageWidgetState extends State<PathwayListPageWidget> {
                         ),
                       ].divide(SizedBox(width: 10.0)),
                     ),
+                  if (!(_model.isLoading ?? true) && _loadError != null)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(_t(_loadError!)),
+                        TextButton(
+                          onPressed: _loadPathways,
+                          child: Text(_t('Try again')),
+                        ),
+                      ],
+                    ),
+                  if (!(_model.isLoading ?? true) &&
+                      _loadError == null &&
+                      _model.pathwaysList.isEmpty &&
+                      _previews.isEmpty)
+                    Text(_t('No published pathways are available yet.')),
                   // Unreviewed machine translation must be identified.
                   if (_model.pathwaysList.any((p) =>
                       p.title.isMachineTranslated(_model.memberLanguage) ||
@@ -777,7 +812,8 @@ class _PathwayListPageWidgetState extends State<PathwayListPageWidget> {
                     custom_widgets.MachineTranslationNotice(
                       language: _model.memberLanguage,
                     ),
-                  if (!(_model.isLoading ?? true)) ..._buildSections(),
+                  if (!(_model.isLoading ?? true) && _loadError == null)
+                    ..._buildSections(),
                 ].divide(SizedBox(height: 18.0)),
               ),
             ),

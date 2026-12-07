@@ -271,8 +271,8 @@ const _allCountries = <List<String>>[
 // label, cityLabel, search, pickCountry, pickCity, retry, countryFirst, use
 const _pickerText = <String, List<String>>{
   'en': [
-    'Country',
-    'City (optional)',
+    'Country *',
+    'City *',
     'Search',
     'Select your country',
     'Select your city',
@@ -281,8 +281,8 @@ const _pickerText = <String, List<String>>{
     'Use'
   ],
   'es': [
-    'País',
-    'Ciudad (opcional)',
+    'País *',
+    'Ciudad *',
     'Buscar',
     'Selecciona tu país',
     'Selecciona tu ciudad',
@@ -291,8 +291,8 @@ const _pickerText = <String, List<String>>{
     'Usar'
   ],
   'ur': [
-    'ملک',
-    'شہر (اختیاری)',
+    'ملک *',
+    'شہر *',
     'تلاش کریں',
     'اپنا ملک منتخب کریں',
     'اپنا شہر منتخب کریں',
@@ -301,8 +301,8 @@ const _pickerText = <String, List<String>>{
     'استعمال کریں'
   ],
   'lg': [
-    'Eggwanga',
-    'Ekibuga (si kya buwaze)',
+    'Eggwanga *',
+    'Ekibuga *',
     'Noonya',
     'Londa eggwanga lyo',
     'Londa ekibuga kyo',
@@ -329,6 +329,14 @@ class _CountryCityPickerState extends State<CountryCityPicker> {
   bool _loadingCountries = true;
   bool _loadingCities = false;
   bool _countriesFailed = false;
+  late final TextEditingController _stateController;
+
+  static const _stateLabels = {
+    'en': 'State / province *',
+    'es': 'Estado / provincia *',
+    'ur': 'ریاست / صوبہ *',
+    'lg': 'Essaza / ekitundu *',
+  };
 
   List<String> get _t {
     final code = FFLocalizations.of(context).languageCode;
@@ -338,12 +346,20 @@ class _CountryCityPickerState extends State<CountryCityPicker> {
   @override
   void initState() {
     super.initState();
+    _stateController = TextEditingController();
     // A fresh sign-up form starts empty.
     FFAppState().update(() {
       FFAppState().signupCountry = '';
       FFAppState().signupCity = '';
+      FFAppState().signupState = '';
     });
     _loadCountries();
+  }
+
+  @override
+  void dispose() {
+    _stateController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadCountries() async {
@@ -471,6 +487,7 @@ class _CountryCityPickerState extends State<CountryCityPicker> {
     final t = _t;
     final country = FFAppState().signupCountry;
     final city = FFAppState().signupCity;
+    final languageCode = FFLocalizations.of(context).languageCode;
     return SizedBox(
       width: widget.width,
       child: Column(
@@ -491,6 +508,19 @@ class _CountryCityPickerState extends State<CountryCityPicker> {
             placeholder: _countryCode.isEmpty ? t[6] : t[4],
             loading: _loadingCities,
             onTap: _chooseCity,
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _stateController,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(
+              labelText: _stateLabels[languageCode] ?? _stateLabels['en'],
+              filled: true,
+              border: const OutlineInputBorder(),
+            ),
+            onChanged: (value) => FFAppState().update(
+              () => FFAppState().signupState = value,
+            ),
           ),
         ],
       ),

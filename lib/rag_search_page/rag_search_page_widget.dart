@@ -9,6 +9,15 @@ import 'package:google_fonts/google_fonts.dart';
 import 'rag_search_page_model.dart';
 export 'rag_search_page_model.dart';
 
+String emptyAskAnswerMessage(String status) => switch (status) {
+      'not_live' =>
+        'Ask Kingdom Heirs is coming soon. Thank you for your patience.',
+      'not_found' =>
+        'No answer was found in the approved Kingdom Heirs library. Try another question.',
+      'empty' => 'Enter a question to search.',
+      _ => 'Ask Kingdom Heirs returned no answer. Please try again later.',
+    };
+
 /// Ask questions limited to approved Kingdom Heirs content.
 class RagSearchPageWidget extends StatefulWidget {
   const RagSearchPageWidget({super.key});
@@ -65,12 +74,16 @@ class _RagSearchPageWidgetState extends State<RagSearchPageWidget> {
                   HttpsCallableOptions(timeout: const Duration(seconds: 120)))
           .call({'question': question});
       final data = Map<String, dynamic>.from(result.data as Map);
+      final status = '${data['status'] ?? ''}'.trim();
       _languageNotice = '${data['languageNotice'] ?? ''}'.trim();
       var answer = '${data['answer'] ?? ''}';
       if (_languageNotice.isNotEmpty && answer.startsWith(_languageNotice)) {
         answer = answer.substring(_languageNotice.length).trimLeft();
       }
       _model.answerText = answer;
+      if (answer.trim().isEmpty) {
+        _model.fallbackText = emptyAskAnswerMessage(status);
+      }
       // One primary source and at most two supporting sources, each book
       // once (the server already sends them this way).
       final seen = <String>{};
@@ -99,7 +112,8 @@ class _RagSearchPageWidgetState extends State<RagSearchPageWidget> {
                 'Your account cannot access Ask Kingdom Heirs. Please contact Kingdom Heirs support.',
               'resource-exhausted' =>
                 'Ask Kingdom Heirs has reached its current usage limit. Please try again later.',
-              _ => 'Ask Kingdom Heirs could not answer right now. Please try again.',
+              _ =>
+                'Ask Kingdom Heirs could not answer right now. Please try again.',
             };
     } catch (error) {
       debugPrint('Ask Kingdom Heirs failed unexpectedly: $error');

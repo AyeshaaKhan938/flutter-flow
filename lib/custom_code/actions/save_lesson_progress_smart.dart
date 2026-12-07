@@ -21,9 +21,14 @@ Future<String> saveLessonProgressSmart(String? authToken, String? pathwayId,
   lessonId ??= '';
   dayNumber ??= '';
   reflectionText ??= '';
-  final results = await Connectivity().checkConnectivity();
-  final offline =
-      results.isEmpty || results.every((r) => r == ConnectivityResult.none);
+  var offline = false;
+  try {
+    final results = await Connectivity().checkConnectivity();
+    offline =
+        results.isEmpty || results.every((r) => r == ConnectivityResult.none);
+  } catch (error) {
+    debugPrint('Connectivity check failed before saving progress: $error');
+  }
 
   FFAppState().update(() {
     FFAppState().isOffline = offline;

@@ -3,14 +3,9 @@ import 'dart:convert';
 import '/backend/mock/adapters/mock_api_adapter.dart';
 import '/backend/mock/ff_data_source.dart';
 
-import 'package:flutter/foundation.dart';
-
-import '/flutter_flow/flutter_flow_util.dart';
 import 'api_manager.dart';
 
 export 'api_manager.dart' show ApiCallResponse;
-
-const _kPrivateApiFunctionName = 'ffPrivateApiCall';
 
 class ListPathwaysCall {
   static Future<ApiCallResponse> call({
@@ -1104,37 +1099,6 @@ class ApiPagingParams {
   @override
   String toString() =>
       'PagingParams(nextPageNumber: $nextPageNumber, numItems: $numItems, lastResponse: $lastResponse,)';
-}
-
-String _toEncodable(dynamic item) {
-  if (item is DocumentReference) {
-    return item.path;
-  }
-  return item;
-}
-
-String _serializeList(List? list) {
-  list ??= <String>[];
-  try {
-    return json.encode(list, toEncodable: _toEncodable);
-  } catch (_) {
-    if (kDebugMode) {
-      print("List serialization failed. Returning empty list.");
-    }
-    return '[]';
-  }
-}
-
-String _serializeJson(dynamic jsonVar, [bool isList = false]) {
-  jsonVar ??= (isList ? [] : {});
-  try {
-    return json.encode(jsonVar, toEncodable: _toEncodable);
-  } catch (_) {
-    if (kDebugMode) {
-      print("Json serialization failed. Returning empty json.");
-    }
-    return isList ? '[]' : '{}';
-  }
 }
 
 /// Escapes a value for use inside a JSON string literal in the request

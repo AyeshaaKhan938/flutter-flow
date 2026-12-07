@@ -3,7 +3,6 @@
 // ApiCallResponses. The data + rules live in the backend-agnostic mock core.
 
 import 'dart:convert';
-import 'dart:math';
 
 import '/flutter_flow/flutter_flow_util.dart';
 import '/backend/api_requests/api_manager.dart';
@@ -16,7 +15,6 @@ class MockApiAdapter {
   static const Map<String, String> _jsonHeaders = {
     'content-type': 'application/json',
   };
-  static final Random _random = Random();
 
   static Future<ApiCallResponse> listPathwaysCall({
     int? limit,
@@ -133,17 +131,6 @@ class MockApiAdapter {
     return ApiCallResponse(row, _jsonHeaders, 201);
   }
 
-  static Future<void> _simulateLatency(int latencyMs, int jitterMs) async {
-    final totalMs =
-        latencyMs + (jitterMs > 0 ? _random.nextInt(jitterMs + 1) : 0);
-    if (totalMs > 0) {
-      await Future.delayed(Duration(milliseconds: totalMs));
-    }
-  }
-
-  static bool _shouldSimulateError(double errorRate) =>
-      errorRate > 0 && _random.nextDouble() < errorRate;
-
   static ApiCallResponse _response(
     String body,
     int statusCode,
@@ -196,7 +183,4 @@ class MockApiAdapter {
   static int? _toInt(dynamic value) =>
       value is int ? value : int.tryParse('${value ?? ''}');
 
-  /// Converts a 1-based page number into a row offset.
-  static int? _pageOffset(int? page, int? limit) =>
-      page == null ? null : (page - 1) * (limit ?? 20);
 }

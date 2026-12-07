@@ -11,19 +11,28 @@ import 'package:flutter/material.dart';
 
 import 'dart:async';
 import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
 import '/custom_code/onboarding_flow.dart' show deviceTimezone;
 
 Future<String> saveSignupProfile(String? displayName, String? phone,
-    String? country, String? regionCity) async {
+    String? country, String? regionCity, String? state) async {
   displayName ??= '';
   phone ??= '';
   country ??= '';
   regionCity ??= '';
+  state ??= '';
   try {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return 'no_user';
+    await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+      'country': country.trim(),
+      'city': regionCity.trim(),
+      'regionCity': regionCity.trim(),
+      'state': state.trim(),
+      'locationUpdatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
     final token = await user.getIdToken();
     final p = phone.trim();
     final validPhone = RegExp(r'^[+()\-\s\d]{6,20}$').hasMatch(p) ? p : '';
@@ -44,6 +53,8 @@ Future<String> saveSignupProfile(String? displayName, String? phone,
             'phone': validPhone,
             'country': country.trim(),
             'regionCity': regionCity.trim(),
+            'city': regionCity.trim(),
+            'state': state.trim(),
             if (timezone.isNotEmpty) 'timezone': timezone,
             if ((FFLocalizations.getStoredLocale()?.languageCode ?? '')
                 .isNotEmpty)
@@ -53,8 +64,35 @@ Future<String> saveSignupProfile(String? displayName, String? phone,
         )
         .timeout(const Duration(seconds: 20))
         .then((_) {}, onError: (_) {}));
-    return 'started';
+    return 'saved';
   } catch (_) {
     return 'error';
+  }
+}
+
+Future<bool> saveMemberLocation(
+    String? country, String? city, String? state) async {
+  final user = FirebaseAuth.instance.currentUser;
+  final cleanCountry = (country ?? '').trim();
+  final cleanCity = (city ?? '').trim();
+  final cleanState = (state ?? '').trim();
+  if (user == null ||
+      cleanCountry.isEmpty ||
+      cleanCity.isEmpty ||
+      cleanState.isEmpty) {
+    return false;
+  }
+  try {
+    await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+      'country': cleanCountry,
+      'city': cleanCity,
+      'regionCity': cleanCity,
+      'state': cleanState,
+      'locationUpdatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+    return true;
+  } catch (error) {
+    debugPrint('Saving member location failed: $error');
+    return false;
   }
 }

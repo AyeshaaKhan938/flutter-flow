@@ -30,14 +30,54 @@ void main() {
           'ur');
     });
 
+    group('Required member location', () {
+      test('requires city, state or province, and country', () {
+        expect(
+          hasRequiredMemberLocation({
+            'city': 'Kampala',
+            'state': 'Central Region',
+            'country': 'Uganda',
+          }),
+          isTrue,
+        );
+        expect(
+          hasRequiredMemberLocation({
+            'regionCity': 'Kampala',
+            'regionState': 'Central Region',
+            'country': 'Uganda',
+          }),
+          isTrue,
+        );
+      });
+
+      test('rejects missing or blank location fields', () {
+        expect(hasRequiredMemberLocation(null), isFalse);
+        expect(
+          hasRequiredMemberLocation({
+            'city': 'Kampala',
+            'country': 'Uganda',
+          }),
+          isFalse,
+        );
+        expect(
+          hasRequiredMemberLocation({
+            'city': 'Kampala',
+            'state': '  ',
+            'country': 'Uganda',
+          }),
+          isFalse,
+        );
+      });
+    });
+
     test("uses the phone's language when offered", () {
       expect(initialLanguage(stored: null, device: 'es', isOffered: offered),
           'es');
     });
 
     test('falls back to English', () {
-      expect(initialLanguage(stored: '', device: 'de', isOffered: offered),
-          'en');
+      expect(
+          initialLanguage(stored: '', device: 'de', isOffered: offered), 'en');
       expect(initialLanguage(stored: null, device: null, isOffered: offered),
           'en');
     });
@@ -65,8 +105,7 @@ void main() {
     });
 
     test('after the first lesson', () {
-      expect(
-          show(lessons: 1, created: now.subtract(const Duration(hours: 2))),
+      expect(show(lessons: 1, created: now.subtract(const Duration(hours: 2))),
           isTrue);
     });
 
@@ -88,7 +127,8 @@ void main() {
     });
 
     test('information pages', () {
-      expect(kSchoolClubsInfo, startsWith('Kingdom Heirs School Clubs will meet'));
+      expect(
+          kSchoolClubsInfo, startsWith('Kingdom Heirs School Clubs will meet'));
       expect(kSchoolClubsInfo, contains('about 35 weekly lessons'));
       expect(kSportsTournamentsInfo,
           startsWith('Young people will be able to register'));

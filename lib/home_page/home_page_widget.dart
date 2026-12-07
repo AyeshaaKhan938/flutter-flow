@@ -31,13 +31,14 @@ const _kLocked = Color(0xFFE6E2DA);
 
 /// Kingdom Heirs giving page (same as the Profile support card).
 /// Kingdom Heirs' Givebutter donation page (linked from their website).
-const _kGivingUrl = 'https://givebutter.com/kingdom-heirs-foundation-100-pzxizs';
+const _kGivingUrl =
+    'https://givebutter.com/kingdom-heirs-foundation-100-pzxizs';
 
 /// The Givebutter page with the member's choice pre-selected. Givebutter
 /// reads `amount` (dollars) and `frequency`; a one-time gift sends no
 /// frequency. Both must match options enabled on the campaign.
-String givingUrl(int amount, {required bool monthly}) => Uri.parse(_kGivingUrl)
-    .replace(queryParameters: {
+String givingUrl(int amount, {required bool monthly}) =>
+    Uri.parse(_kGivingUrl).replace(queryParameters: {
       'amount': '$amount',
       if (monthly) 'frequency': 'monthly',
     }).toString();
@@ -99,6 +100,25 @@ class _HomePageWidgetState extends State<HomePageWidget> {
     _model = createModel(context, () => HomePageModel());
 
     SchedulerBinding.instance.addPostFrameCallback((_) async {
+      final userRef = currentUserReference;
+      if (userRef != null) {
+        try {
+          final profile = await userRef.get();
+          final data = profile.data() as Map<String, dynamic>?;
+          if (!hasRequiredMemberLocation(data)) {
+            if (mounted) {
+              context.goNamed(OnboardingSurveyPageWidget.routeName);
+            }
+            return;
+          }
+        } catch (error) {
+          debugPrint('Checking required member location failed: $error');
+          if (mounted) {
+            context.goNamed(OnboardingSurveyPageWidget.routeName);
+          }
+          return;
+        }
+      }
       _loadProgression();
       assessmentInviteDismissed().then((d) {
         if (mounted) safeSetState(() => _inviteDismissed = d);
@@ -328,8 +348,7 @@ class _HomePageWidgetState extends State<HomePageWidget> {
                     icon: Icons.chat_bubble_outline,
                     iconColor: _kGoldText,
                     title: _t('Ask Kingdom Heirs'),
-                    subtitle:
-                        _t('Get biblical answers and encouragement.'),
+                    subtitle: _t('Get biblical answers and encouragement.'),
                     badge: _t('New'),
                     onTap: () =>
                         context.pushNamed(RagSearchPageWidget.routeName),
@@ -597,8 +616,7 @@ class _HomePageWidgetState extends State<HomePageWidget> {
                   child: _JourneyStep(
                     number: i + 1,
                     label: _t(_kCoreShortLabels[kCorePathwayIds[i]] ?? ''),
-                    completed:
-                        statuses[kCorePathwayIds[i]]?.completed ?? false,
+                    completed: statuses[kCorePathwayIds[i]]?.completed ?? false,
                     current: kCorePathwayIds[i] == currentId,
                     isFirst: i == 0,
                     isLast: i == kCorePathwayIds.length - 1,
@@ -1016,7 +1034,8 @@ class _JourneyStep extends StatelessWidget {
               Expanded(
                 child: Container(
                     height: 2,
-                    color: isFirst ? Colors.transparent : lineColor(previousDone)),
+                    color:
+                        isFirst ? Colors.transparent : lineColor(previousDone)),
               ),
               circle,
               Expanded(
@@ -1028,8 +1047,7 @@ class _JourneyStep extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Text('$number',
-            style: GoogleFonts.inter(fontSize: 10, color: _kMuted)),
+        Text('$number', style: GoogleFonts.inter(fontSize: 10, color: _kMuted)),
         Text(label.toUpperCase(),
             textAlign: TextAlign.center,
             maxLines: 2,

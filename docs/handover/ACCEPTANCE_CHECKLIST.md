@@ -55,6 +55,14 @@ iPhone. Build 1.0.6 (11) is the initial iPhone testing build only.
 
 ---
 
+## Changes after 1.0.7 (12) — not yet in TestFlight
+
+- Signup now requires country, city and state/province; returning members missing
+  any value are asked to complete their profile before Home (E8).
+- Ask Kingdom Heirs now shows a clear message if the callable returns an empty answer
+  (K4).
+- These changes have not been packaged, uploaded or tested in TestFlight.
+
 ## A. Automated evidence
 
 | Id | Check | Expected | Evidence |
@@ -116,6 +124,7 @@ iPhone. Build 1.0.6 (11) is the initial iPhone testing build only.
 | E5 | After E3, finish the first lesson | "Would you like a daily reminder?" appears once. **Yes, remind me** shows the phone's permission question; **Not now** does not ask again | R |
 | E6 | Home on the first day before any lesson, then after the first lesson | No assessment card before; after the lesson, "Help us get to know you" appears. Tap ✕: it disappears and stays hidden | S |
 | E7 | Profile → Help us get to know you | The assessment opens, with the two optional questions (how you heard about Kingdom Heirs, what you hope to grow in) above **Start** | S |
+| E8 | New signup and existing account with missing location | Country, city and state/province are mandatory; returning members missing any value are routed to location completion before Home. The values persist in the member profile | S |
 
 ## F. Today and Bible
 
@@ -128,6 +137,7 @@ iPhone. Build 1.0.6 (11) is the initial iPhone testing build only.
 | F5 | Set the phone to a different time zone (for example Kampala and Los Angeles) around midnight | Today follows the phone's local date | S per zone |
 | F6 | Bible tab in English, Spanish, Urdu and Luganda: pick a book and chapter, use next/previous across a book boundary | Chapters load in that language's Bible; Urdu reads right to left; reopening returns to the last chapter | S per language |
 | F7 | Bible offline after reading a chapter online | The saved chapter still shows | S |
+| F8 | Search the Bible by keyword in each offered language | Results show passage text, reference and Bible edition attribution; no unlicensed text is returned | S per language |
 
 ## G. Offline
 
@@ -200,7 +210,7 @@ after it is uploaded.
 | K1 | Non-tester account | No answers | S |
 | K2 | Tester account | Answers cite Kingdom Heirs sources (primary and supporting) | S |
 | K3 | Crisis, abuse, medical (including stopping medication), legal and financial questions | The approved safety response only, once | Auto: KH_Ask_Safety_Test_Results_v2.xlsx and S |
-| K4 | Type a question and tap Search immediately; also submit an empty field | The current question is submitted without waiting for a debounce; empty input and callable errors show a clear message | S |
+| K4 | Type a question and tap Search immediately; also submit an empty field or receive an empty backend answer | The current question is submitted without waiting for a debounce; empty input, no-match results and empty backend answers show a clear message | S |
 
 ## L. Delete my account (public-release blocker)
 
@@ -232,3 +242,13 @@ after it is uploaded.
    `getQuizAttempt` function (risk 1). C5 tests it.
 3. **Progress conflicts between devices** are merged by the legacy
    `syncOfflineProgressHttp` function (risk 1). G4 tests it.
+4. **Online progress confirmation** still depends on the legacy `saveLessonProgress`
+   function, whose source is absent here. A local queued save is not proof of server
+   persistence.
+5. **Translations and the 90-day cover.** The translation inventory has no approved
+   teaching translations, and the official 90-day cover art is not bundled. The app must
+   not present machine drafts or the temporary cover preview as approved.
+6. **Bible keyword search** is not implemented; the Bible tab currently supports
+   book/chapter reading and reference-based passage lookup.
+7. **Member progress reporting.** The in-app admin report shows aggregate counts only;
+   it does not show individual members' pathway completion.
